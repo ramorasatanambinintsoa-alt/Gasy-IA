@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050B1F">
+<title>RANTO IA</title>
+<style>
+:root{--bg:#050B1F;--pn:#0B1635;--ink:#EAF1FF;--mu:#8FA3CC;--ln:#1B2C5C;--ac:#2D8CFF;--go:#F5B82E}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{font-family:"Segoe UI",Roboto,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+header{display:flex;align-items:center;gap:4px;padding:8px 10px;background:var(--pn);border-bottom:1px solid var(--ln)}
+header img{width:34px;height:34px;border-radius:50%}
+header h1{font-size:17px;flex:1;margin-left:4px}header h1 small{color:var(--go);font-weight:500;font-size:12px;margin-left:4px}
+.ib{padding:7px 9px;border-radius:10px;font-size:17px;opacity:.75}.ib.on{opacity:1;background:var(--ac)}
+#modes{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;border-bottom:1px solid var(--ln)}
+#modes button{white-space:nowrap;padding:6px 12px;border-radius:99px;border:1px solid var(--ln);font-size:13.5px;color:var(--mu)}
+#modes button.on{background:var(--go);color:#1a1200;border-color:var(--go);font-weight:600}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:90%;padding:10px 13px;border-radius:16px;line-height:1.5;font-size:15.5px;overflow-wrap:anywhere}
+.m.u{align-self:flex-end;background:var(--ac);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--pn);border:1px solid var(--ln);border-bottom-left-radius:4px}
+.m p+p{margin-top:8px}.m pre{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px;overflow-x:auto;margin-top:8px;font-size:13px}
+.m code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}.m ul{padding-left:20px;margin-top:6px}
+.empty{margin:auto;text-align:center;color:var(--mu);padding:16px;max-width:320px;line-height:1.5}
+.empty img{width:150px;height:150px;border-radius:50%;margin-bottom:10px}.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
+#pv img{height:54px;border-radius:8px;margin:6px 12px 0}
+form{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--ln);background:var(--pn);align-items:flex-end}
+textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;outline:none;width:100%}
+form textarea{flex:1;resize:none;max-height:120px;font-size:16px}
+:focus-visible{outline:2px solid var(--ac)}
+#send{background:var(--ac);border-radius:14px;padding:11px 14px;font-weight:600}#send:disabled{opacity:.5}
+.dr{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:5}.dr.on{display:block}
+.sh{background:var(--pn);width:min(90%,350px);height:100%;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px;overflow-y:auto}.sh.r{margin-left:auto}
+.sh h2{font-size:16px;margin:4px 0 8px}.sh h3{font-size:14px;color:var(--go);margin:16px 0 6px}
+.it{display:flex;align-items:center;gap:6px;padding:9px;border-radius:10px;border:1px solid var(--ln);margin-bottom:7px;font-size:14px}.it span{flex:1;overflow-wrap:anywhere}.it.cur{border-color:var(--ac)}
+label{display:block;font-size:13px;color:var(--mu);margin:11px 0 4px}
+.pri{background:var(--ac);border-radius:10px;padding:10px;font-weight:600;width:100%;margin-top:12px}
+.nt{font-size:12.5px;color:var(--mu);margin-top:6px;line-height:1.4}
+</style></head><body>
+<header><img src="logo.png" alt=""><h1>RANTO IA<small>IA GASY</small></h1>
+<button class="ib" id="web" title="Recherche web">🌐</button><button class="ib" id="tts" title="Voix">🔊</button>
+<button class="ib" id="hist">☰</button><button class="ib" id="new">＋</button><button class="ib" id="set">⚙</button></header>
+<div id="modes"></div><div id="msgs"></div><div id="pv"></div>
+<form id="f"><button type="button" class="ib" id="cam">📷</button><button type="button" class="ib" id="mic">🎤</button>
+<textarea id="in" rows="1" placeholder="Donne-moi une mission…"></textarea><button id="send" type="submit">Envoyer</button></form>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="dr" id="dh"><div class="sh"><h2>Mes conversations</h2><div id="list"></div></div></div>
+<div class="dr" id="ds"><div class="sh r"><h2>Paramètres</h2>
+<label for="prov">Fournisseur d'IA</label><select id="prov"><option value="gemini">Google Gemini (gratuit)</option><option value="claude">Claude (Anthropic)</option></select>
+<label for="key" id="keyl">Clé API</label><input id="key" type="password" autocomplete="off" placeholder="Colle ta clé ici">
+<p class="nt">Enregistrée uniquement sur ce téléphone. Ne la mets jamais dans le code ni sur GitHub.</p>
+<label for="mod">Modèle</label><input id="mod" list="mods" autocomplete="off"><datalist id="mods"></datalist>
+<p class="nt">🌐 recherche web et outils (mémoire, tâches, calcul) : la recherche web remplace les outils tant qu'elle est activée.</p>
+<button class="pri" id="save">Enregistrer</button>
+<h3>Mémoire de l'IA</h3><div id="lm"></div><h3>Tâches</h3><div id="lt"></div>
+<button class="pri" id="close" style="background:var(--bg);border:1px solid var(--ln)">Fermer</button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const SYS="Tu es RANTO IA, l'IA personnelle et l'assistant de mission de Joe (Madagascar). Réponds toujours en français, de façon claire, directe et utile. Pour une tâche complexe : annonce un plan court, exécute-le étape par étape, puis donne le résultat concret. Utilise tes outils quand c'est pertinent : enregistre les faits durables sur Joe (save_memory), gère ses tâches (add_task, list_tasks, complete_task), vérifie l'heure (get_datetime) et fais les calculs avec calculate. Ne devine pas : si une information manque, pose une seule question. Sois honnête sur tes limites.";
+const MODES={general:["Général","Assistant polyvalent."],trading:["Trading","Expert trading (SMC, gestion du risque, prop firms, journal). Pas de promesse de gain, rappelle les risques."],code:["Code","Expert développement web et mobile (HTML, JS, GitHub Pages, APK). Donne du code complet et testé."],elec:["Électricité","Formateur en électricité domestique, sécurité d'abord, normes et calculs précis."],spi:["Spiritualité","Guide de réflexion sur la méditation et la métaphysique, ton respectueux, sans affirmer de certitudes."]};
+const MODS={gemini:["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.5-flash"],claude:["claude-sonnet-5-5","claude-haiku-5-5","claude-opus-5-5"]};
+const TOOLS=[{name:"save_memory",description:"Enregistre un fait durable sur Joe",parameters:{type:"object",properties:{fact:{type:"string"}},required:["fact"]}},
+{name:"add_task",description:"Ajoute une tâche",parameters:{type:"object",properties:{title:{type:"string"}},required:["title"]}},
+{name:"list_tasks",description:"Liste les tâches",parameters:{type:"object",properties:{}}},
+{name:"complete_task",description:"Termine une tâche par son id",parameters:{type:"object",properties:{id:{type:"number"}},required:["id"]}},
+{name:"get_datetime",description:"Date et heure actuelles",parameters:{type:"object",properties:{}}},
+{name:"calculate",description:"Calcule une expression (+ - * / ( ) % ^)",parameters:{type:"object",properties:{expression:{type:"string"}},required:["expression"]}}];
+let S={provider:"gemini",keys:{},models:{gemini:"gemini-3.8-flash",claude:"claude-sonnet-5-5"},mode:"general",web:false,tts:false},D={mem:[],tasks:[]},chats=[],cur=null,busy=false,pend=null;
+function load(){try{const o=JSON.parse(localStorage.getItem("ia_s")||"{}");S={...S,...o,keys:{...S.keys,...o.keys},models:{...S.models,...o.models}};D={...D,...JSON.parse(localStorage.getItem("ia_d")||"{}")};chats=JSON.parse(localStorage.getItem("ia_c")||"[]")}catch(e){}}
+function save(){try{localStorage.setItem("ia_s",JSON.stringify(S));localStorage.setItem("ia_d",JSON.stringify(D));localStorage.setItem("ia_c",JSON.stringify(chats))}catch(e){}}
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function md(t){return t.split(/```/).map((p,i)=>i%2?"<pre><code>"+esc(p.replace(/^[^\n]*\n/,""))+"</code></pre>":p.split(/\n{2,}/).filter(x=>x.trim()).map(x=>"<p>"+esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\n/g,"<br>")+"</p>").join("")).join("")}
+function newChat(){cur={id:Date.now(),title:"Nouvelle conversation",messages:[]};chats.unshift(cur);save();render()}
+function render(){const b=$("msgs");b.innerHTML="";
+ if(!cur||!cur.messages.length){b.innerHTML='<div class="empty"><img src="logo.png" alt=""><b>Salut Joe</b>Donne-moi une mission : recherche, plan, code, calcul, analyse d\'image…</div>';return}
+ cur.messages.forEach(m=>{const d=document.createElement("div");d.className="m "+(m.role==="user"?"u":"a");d.innerHTML=md(m.content);b.appendChild(d)});b.scrollTop=b.scrollHeight}
+function bar(){$("modes").innerHTML="";Object.keys(MODES).forEach(k=>{const e=document.createElement("button");e.textContent=MODES[k][0];e.className=S.mode===k?"on":"";e.onclick=()=>{S.mode=k;save();bar()};$("modes").appendChild(e)});$("web").classList.toggle("on",S.web);$("tts").classList.toggle("on",S.tts)}
+function sys(){const m=D.mem.map(x=>"- "+x.t).join("\n")||"(vide)",t=D.tasks.filter(x=>!x.d).map(x=>x.id+": "+x.t).join("; ")||"(aucune)";
+ return SYS+"\n\nMode : "+MODES[S.mode][0]+". "+MODES[S.mode][1]+"\nDate : "+new Date().toLocaleString("fr-FR")+"\nMémoire sur Joe :\n"+m+"\nTâches ouvertes : "+t}
+function tool(n,a){if(n==="save_memory"){D.mem.push({t:String(a.fact)});save();return"enregistré"}
+ if(n==="add_task"){const id=Date.now()%100000;D.tasks.push({id,t:String(a.title),d:0});save();return"tâche "+id+" ajoutée"}
+ if(n==="list_tasks")return D.tasks.map(x=>x.id+": "+x.t+(x.d?" (faite)":"")).join("\n")||"aucune tâche";
+ if(n==="complete_task"){const x=D.tasks.find(k=>k.id===a.id);if(!x)return"introuvable";x.d=1;save();return"terminée"}
+ if(n==="get_datetime")return new Date().toLocaleString("fr-FR");
+ if(n==="calculate"){const e=String(a.expression).replace(/\^/g,"**");if(!/^[0-9+\-*/().%\s*,]+$/.test(e))return"expression non permise";try{return String(Function('"use strict";return('+e.replace(/,/g,".")+")")())}catch(x){return"erreur de calcul"}}
+ return"outil inconnu"}
+async function gem(K,txt,img,w){const M=S.models.gemini;
+ let c=cur.messages.slice(-31,-1).map(m=>({role:m.role==="user"?"user":"model",parts:[{text:m.content}]}));while(c.length&&c[0].role!=="user")c.shift();
+ const p=[{text:txt||"Décris cette image."}];if(img)p.push({inline_data:{mime_type:"image/jpeg",data:img}});c.push({role:"user",parts:p});
+ for(let i=0;i<8;i++){
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(M)+":generateContent",{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":K},body:JSON.stringify({system_instruction:{parts:[{text:sys()}]},contents:c,tools:S.web?[{google_search:{}}]:[{function_declarations:TOOLS}]})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||"Erreur "+r.status);
+  const k=j.candidates&&j.candidates[0];if(!k||!k.content)throw new Error("Gemini n'a renvoyé aucune réponse (message peut-être bloqué).");
+  const ps=k.content.parts||[],fc=ps.filter(x=>x.functionCall);
+  if(!fc.length){const t=ps.map(x=>x.text||"").join("");if(!t)throw new Error("Réponse vide.");return t}
+  c.push(k.content);
+  c.push({role:"user",parts:fc.map(x=>{w.textContent="⚙ "+x.functionCall.name+"…";return{functionResponse:{name:x.functionCall.name,response:{result:tool(x.functionCall.name,x.functionCall.args||{})}}}})})}
+ throw new Error("Mission trop longue : précise la demande.")}
+async function cla(K,txt,img){let h=cur.messages.slice(-31,-1).map(m=>({role:m.role,content:m.content}));
+ const u=img?[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:img}},{type:"text",text:txt||"Décris cette image."}]:txt;h.push({role:"user",content:u});
+ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":K,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:S.models.claude,max_tokens:3000,system:sys(),messages:h})});
+ const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||"Erreur "+r.status);return j.content.map(b=>b.text||"").join("")}
+async function send(txt){if(busy)return;const K=S.keys[S.provider];if(!K){$("set").click();return}
+ if(!cur)newChat();const img=pend;pend=null;$("pv").innerHTML="";
+ cur.messages.push({role:"user",content:(txt||"")+(img?"\n[📷 image jointe]":"")});if(cur.messages.length===1)cur.title=(txt||"Image").slice(0,40);
+ busy=true;$("send").disabled=true;render();
+ const w=document.createElement("div");w.className="m a";w.textContent="…";$("msgs").appendChild(w);$("msgs").scrollTop=1e9;
+ try{const o=S.provider==="gemini"?await gem(K,txt,img,w):await cla(K,txt,img);cur.messages.push({role:"assistant",content:o});if(S.tts)speak(o)}
+ catch(e){cur.messages.pop();alert("Échec : "+(navigator.onLine?e.message:"pas de connexion internet"));$("in").value=txt||""}
+ busy=false;$("send").disabled=false;save();render()}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[*`#]/g,"").slice(0,1500));u.lang="fr-FR";speechSynthesis.speak(u)}catch(e){}}
+function lists(){const lm=$("lm"),lt=$("lt");lm.innerHTML=lt.innerHTML="";
+ const row=(box,t,fn)=>{const d=document.createElement("div");d.className="it";const s=document.createElement("span");s.textContent=t;const x=document.createElement("button");x.textContent="🗑";x.onclick=()=>{fn();save();lists()};d.append(s,x);box.appendChild(d)};
+ D.mem.forEach((m,i)=>row(lm,m.t,()=>D.mem.splice(i,1)));if(!D.mem.length)lm.innerHTML='<p class="nt">Vide. L\'IA y note ce qu\'elle apprend sur toi.</p>';
+ D.tasks.forEach((m,i)=>row(lt,(m.d?"✅ ":"⬜ ")+m.t,()=>D.tasks.splice(i,1)));if(!D.tasks.length)lt.innerHTML='<p class="nt">Aucune tâche.</p>'}
+function fill(){const p=$("prov").value;$("key").value=S.keys[p]||"";$("mod").value=S.models[p];$("mods").innerHTML=MODS[p].map(m=>'<option value="'+m+'">').join("");$("keyl").textContent=p==="gemini"?"Clé API Google (aistudio.google.com/apikey)":"Clé API Anthropic (console.anthropic.com)"}
+$("f").onsubmit=e=>{e.preventDefault();const t=$("in").value.trim();if(!t&&!pend)return;$("in").value="";$("in").style.height="auto";send(t)};
+$("in").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,120)+"px"};
+$("new").onclick=()=>{if(cur&&!cur.messages.length)return;newChat()};
+$("hist").onclick=()=>{const l=$("list");l.innerHTML="";chats.forEach(c=>{const d=document.createElement("div");d.className="it"+(c===cur?" cur":"");const s=document.createElement("span");s.textContent=c.title;s.onclick=()=>{cur=c;render();$("dh").classList.remove("on")};const x=document.createElement("button");x.textContent="🗑";x.onclick=()=>{if(!confirm("Supprimer cette conversation ?"))return;chats=chats.filter(k=>k!==c);if(cur===c)cur=chats[0]||null;if(!cur)newChat();save();render();$("hist").click()};d.append(s,x);l.appendChild(d)});$("dh").classList.add("on")};
+$("dh").onclick=e=>{if(e.target.id==="dh")$("dh").classList.remove("on")};
+$("set").onclick=()=>{$("prov").value=S.provider;fill();lists();$("ds").classList.add("on")};
+$("prov").onchange=fill;$("close").onclick=()=>$("ds").classList.remove("on");$("ds").onclick=e=>{if(e.target.id==="ds")$("ds").classList.remove("on")};
+$("save").onclick=()=>{const p=$("prov").value;S.provider=p;S.keys[p]=$("key").value.trim();S.models[p]=$("mod").value.trim()||MODS[p][0];save();$("ds").classList.remove("on")};
+$("web").onclick=()=>{S.web=!S.web;save();bar()};$("tts").onclick=()=>{S.tts=!S.tts;if(!S.tts)try{speechSynthesis.cancel()}catch(e){}save();bar()};
+$("cam").onclick=()=>$("file").click();
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",.8);pend=u.split(",")[1];$("pv").innerHTML='<img src="'+u+'" alt="">'};im.src=URL.createObjectURL(f);e.target.value=""};
+$("mic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert("Dictée vocale indisponible sur cet appareil.");return}const r=new R();r.lang="fr-FR";r.onresult=e=>{$("in").value+=(($("in").value?" ":"")+e.results[0][0].transcript)};r.onerror=()=>alert("Micro non autorisé ou indisponible.");r.start()};
+load();cur=chats[0]||null;if(!cur)newChat();bar();render();
+</script></body></html>
